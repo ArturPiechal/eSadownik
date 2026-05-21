@@ -1,71 +1,89 @@
 import React from 'react';
-import { SymbolView } from 'expo-symbols';
-import { Link, Tabs } from 'expo-router';
-import { Platform, Pressable } from 'react-native';
+import { View, Text, TouchableOpacity, Platform } from 'react-native';
+import { Tabs } from 'expo-router';
+import { Home, ClipboardList, Map as MapIcon, User, FileText } from 'lucide-react-native';
 
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
-import { useClientOnlyValue } from '@/components/useClientOnlyValue';
+const ICONS: Record<string, any> = {
+  index: Home,
+  two: ClipboardList,
+  tasks: ClipboardList,
+  map: MapIcon,
+  profile: User,
+  reports: FileText,
+};
+
+const LABELS: Record<string, string> = {
+  index: 'Start',
+  tasks: 'Terminarz',
+  map: 'Mapa',
+  profile: 'Profil',
+  reports: 'Raporty',
+};
+
+function CustomBottomMenu({ state, descriptors, navigation }: any) {
+  return (
+    <View className="bg-background w-full">
+      <View 
+        className="flex-row bg-card rounded-t-[32px] items-center justify-between px-6 pt-5"
+        style={{ paddingBottom: Platform.OS === 'ios' ? 32 : 18 }}
+      >
+        {state.routes.map((route: any, index: number) => {
+          const { options } = descriptors[route.key];
+          const isFocused = state.index === index;
+
+          const onPress = () => {
+            const event = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+
+            if (!isFocused && !event.defaultPrevented) {
+              navigation.navigate(route.name);
+            }
+          };
+
+          const Icon = ICONS[route.name] || Home;
+          const label = LABELS[route.name] || route.name;
+          
+          const iconColor = isFocused ? '#FAF9F6' : '#A19C8A';
+          const textColorClass = isFocused ? 'text-primary' : 'text-muted';
+
+          return (
+            <TouchableOpacity
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityState={isFocused ? { selected: true } : {}}
+              accessibilityLabel={options.tabBarAccessibilityLabel}
+              testID={options.tabBarTestID}
+              onPress={onPress}
+              className="flex-1 items-center justify-center p-2"
+            >
+               <Icon color={iconColor} size={28} />
+               <Text className={`text-xs mt-1.5 font-medium capitalize ${textColorClass}`}>
+                 {label}
+               </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme].tint,
-        // Disable the static render of the header on web
-        // to prevent a hydration error in React Navigation v6.
-        headerShown: useClientOnlyValue(false, true),
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Tab One',
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{
-                ios: 'chevron.left.forwardslash.chevron.right',
-                android: 'code',
-                web: 'code',
-              }}
-              tintColor={color}
-              size={28}
-            />
-          ),
-          headerRight: () => (
-            <Link href="/modal" asChild>
-              <Pressable style={{ marginRight: 15 }}>
-                {({ pressed }) => (
-                  <SymbolView
-                    name={{ ios: 'info.circle', android: 'info', web: 'info' }}
-                    size={25}
-                    tintColor={Colors[colorScheme].text}
-                    style={{ opacity: pressed ? 0.5 : 1 }}
-                  />
-                )}
-              </Pressable>
-            </Link>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="two"
-        options={{
-          title: 'Tab Two',
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{
-                ios: 'chevron.left.forwardslash.chevron.right',
-                android: 'code',
-                web: 'code',
-              }}
-              tintColor={color}
-              size={28}
-            />
-          ),
-        }}
-      />
+        headerShown: false,
+        tabBarShowLabel: false,
+      }}
+      tabBar={(props) => <CustomBottomMenu {...props} />}
+    >
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="tasks" />
+      <Tabs.Screen name="profile" />
+      <Tabs.Screen name="reports" />
     </Tabs>
   );
 }
