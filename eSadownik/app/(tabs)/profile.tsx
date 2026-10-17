@@ -1,15 +1,81 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
-import { User as UserIcon, Upload } from 'lucide-react-native';
+import { User as UserIcon, Upload, Pencil, X, LogOut } from 'lucide-react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 
 export default function ProfileScreen() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
+
+  const handleLogout = async () => {
+    Alert.alert(
+      "Wylogowanie",
+      "Czy na pewno chcesz się wylogować?",
+      [
+        { text: "Anuluj", style: "cancel" },
+        { 
+          text: "Wyloguj się", 
+          style: "destructive",
+          onPress: async () => {
+            try {
+              const { error } = await supabase.auth.signOut();
+              if (error) throw error;
+              router.replace('/');
+            } catch (error: any) {
+              console.error("Logout Error:", error);
+              Alert.alert("Błąd", "Nie udało się wylogować: " + error.message);
+            }
+          }
+        }
+      ]
+    );
+  };
   const [uploading, setUploading] = useState(false);
   const [profile, setProfile] = useState<any>(null);
+
+  const [isEditProfileModalVisible, setIsEditProfileModalVisible] = useState(false);
+  const [editOwnerName, setEditOwnerName] = useState('');
+  const [editFarmName, setEditFarmName] = useState('');
+  const [editLocation, setEditLocation] = useState('');
+
+  const resetTempEditStates = () => {
+    setEditOwnerName(profile?.owner_name || profile?.full_name || '');
+    setEditFarmName(profile?.farm_name || '');
+    setEditLocation(profile?.location || '');
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) throw new Error('No active user session');
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          full_name: editOwnerName,
+          farm_name: editFarmName,
+          location: editLocation,
+        })
+        .eq('id', session.user.id);
+
+      if (error) {
+        console.error("Supabase Update Error:", error);
+        Alert.alert("Błąd", "Nie udało się zaktualizować profilu");
+        return;
+      }
+
+      Alert.alert("Sukces", "Profil zaktualizowany!");
+      setIsEditProfileModalVisible(false);
+      fetchProfile();
+    } catch (err) {
+      console.error("General Update Error:", err);
+      Alert.alert("Błąd", "Wystąpił nieoczekiwany błąd podczas aktualizacji profilu.");
+    }
+  };
 
   useEffect(() => {
     fetchProfile();
@@ -130,13 +196,31 @@ export default function ProfileScreen() {
       <ScrollView className="flex-1 px-6 pt-4">
         <Text className="text-3xl font-bold text-primary mb-8">Profil</Text>
         
-        <View className="bg-card p-6 rounded-[32px] items-center mb-8 border border-white/5 shadow-sm">
+        <View className="bg-card p-6 rounded-[32px] items-center mb-8 border border-white/5 shadow-sm relative">
           <View className="w-20 h-20 bg-[#122D24] rounded-full items-center justify-center mb-4 border border-[#C5A07E]/30">
             <UserIcon color="#C5A07E" size={36} />
           </View>
-          <Text className="text-xl font-bold text-primary">{profile?.full_name || 'Użytkownik'}</Text>
+          <Text className="text-xl font-bold text-primary">{profile?.owner_name || profile?.full_name || 'Użytkownik'}</Text>
           <Text className="text-muted text-sm mt-1">{profile?.farm_name || 'Moje Gospodarstwo'}</Text>
+          
+          <TouchableOpacity 
+            className="absolute top-6 right-6 bg-[#0B1F17] p-3 rounded-full"
+            onPress={() => { 
+              resetTempEditStates();
+              setIsEditProfileModalVisible(true); 
+            }}
+          >
+            <Pencil size={20} color="#6D6A5E" />
+          </TouchableOpacity>
         </View>
+
+        <TouchableOpacity 
+          className="flex-row items-center justify-center p-4 rounded-2xl border border-red-900/30 bg-red-900/10 mb-8"
+          onPress={handleLogout}
+        >
+          <LogOut color="#F87171" size={20} />
+          <Text className="text-red-400 font-bold ml-2">Wyloguj się</Text>
+        </TouchableOpacity>
 
         <Text className="text-muted text-sm uppercase font-bold tracking-widest mb-4">BETA TESTY & IMPORT</Text>
         
@@ -169,6 +253,52 @@ export default function ProfileScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {/* Edit Profile Modal */}
+      <Modal visible={isEditProfileModalVisible} animationType="slide" transparent={true}>
+        <View className="flex-1 justify-end bg-black/60">
+          <View className="bg-[#0B1F17] rounded-t-3xl pt-8 pb-12 shadow-lg">
+            <View className="flex-row justify-between items-center px-6 mb-6">
+              <Text className="text-2xl font-bold text-primary">Edytuj Profil</Text>
+              <TouchableOpacity onPress={() => setIsEditProfileModalVisible(false)} className="bg-card w-10 h-10 rounded-full items-center justify-center">
+                <X color="#FAF9F6" size={20} />
+              </TouchableOpacity>
+            </View>
+            <View className="px-6">
+              <Text className="text-[#A19C8A] text-xs font-semibold tracking-wider mb-2 mt-2">IMIĘ I NAZWISKO WŁAŚCICIELA</Text>
+              <TextInput
+                value={editOwnerName}
+                onChangeText={setEditOwnerName}
+                placeholder="Wprowadź imię i nazwisko"
+                placeholderTextColor="#6D6A5E"
+                className="bg-[#0B1A14] border border-[#1B4235] rounded-xl p-4 text-[#FAF9F6] mb-3"
+              />
+
+              <Text className="text-[#A19C8A] text-xs font-semibold tracking-wider mb-2 mt-2">NAZWA SADU</Text>
+              <TextInput
+                value={editFarmName}
+                onChangeText={setEditFarmName}
+                placeholder="Wprowadź nazwę sadu"
+                placeholderTextColor="#6D6A5E"
+                className="bg-[#0B1A14] border border-[#1B4235] rounded-xl p-4 text-[#FAF9F6] mb-3"
+              />
+
+              <Text className="text-[#A19C8A] text-xs font-semibold tracking-wider mb-2 mt-2">LOKALIZACJA DLA POGODY (GPS LUB ADRES)</Text>
+              <TextInput
+                value={editLocation}
+                onChangeText={setEditLocation}
+                placeholder="Wprowadź lokalizację"
+                placeholderTextColor="#6D6A5E"
+                className="bg-[#0B1A14] border border-[#1B4235] rounded-xl p-4 text-[#FAF9F6] mb-8"
+              />
+
+              <TouchableOpacity onPress={handleSaveProfile} className="bg-[#C5A07E] rounded-full py-5 items-center justify-center shadow-lg">
+                <Text className="text-primary text-lg font-bold tracking-widest">ZAPISZ PROFIL</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
