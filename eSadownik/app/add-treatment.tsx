@@ -123,7 +123,8 @@ export default function AddTreatmentScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <ScrollView className="flex-1 px-6 pt-4" showsVerticalScrollIndicator={false}>
+      <View className="flex-1 relative">
+        <ScrollView className="flex-1 px-6 pt-4" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
         {/* Header */}
         <Text className="text-3xl font-bold text-primary mb-8">Nowy Zabieg</Text>
 
@@ -153,51 +154,60 @@ export default function AddTreatmentScreen() {
             onChangeText={setPurpose}
             placeholder="np. Parch jabłoni, Owocówka..."
             placeholderTextColor="#6D6A5E"
-            className="bg-[#0B1A14] border border-[#1B4235] rounded-xl p-4 text-[#FAF9F6] mb-6"
+            className="bg-[#0B1A14] border border-[#1B4235] rounded-xl p-4 text-[#FAF9F6] mb-3"
           />
         </View>
 
         {/* Section: Dosage Calculator */}
-        <View className="bg-card rounded-[32px] p-6 mb-8">
-          <Text className="text-primary text-xl font-bold mb-6">Kalkulator Dawkowania</Text>
+        <View className="bg-card rounded-[32px] pt-8 pb-8 px-6 mb-8">
+          <Text className="text-primary text-xl font-bold mb-8 ml-2">Kalkulator Dawkowania</Text>
 
-          {/* Stepper 1 */}
-          <Text className="text-muted text-sm uppercase font-bold mb-3 tracking-widest">ILOŚĆ PRODUKTU (KG)</Text>
-          <View className="flex-row items-center justify-between bg-[#0B1F17] rounded-full p-2 mb-6">
-            <TouchableOpacity onPress={handleDecreaseProduct} className="w-14 h-14 bg-card rounded-full items-center justify-center">
-              <Minus color="#FAF9F6" size={24} />
-            </TouchableOpacity>
-            <Text className="text-primary text-2xl font-bold">{productAmount} <Text className="text-muted text-lg">kg</Text></Text>
-            <TouchableOpacity onPress={handleIncreaseProduct} className="w-14 h-14 bg-card rounded-full items-center justify-center">
-              <Plus color="#FAF9F6" size={24} />
-            </TouchableOpacity>
-          </View>
+          <View className="flex-row justify-between mb-6">
+            {/* Stepper 1: Product */}
+            <View className="w-[48%] bg-[#0B1F17] rounded-3xl p-4 items-center">
+              <Text className="text-muted text-[10px] uppercase font-bold mb-3 tracking-widest text-center">PRODUKT (KG)</Text>
+              <View className="flex-row items-center justify-between w-full px-1">
+                <TouchableOpacity onPress={handleDecreaseProduct} className="w-10 h-10 bg-card rounded-full items-center justify-center">
+                  <Minus color="#FAF9F6" size={18} />
+                </TouchableOpacity>
+                <Text className="text-primary text-lg font-bold">{productAmount}</Text>
+                <TouchableOpacity onPress={handleIncreaseProduct} className="w-10 h-10 bg-card rounded-full items-center justify-center">
+                  <Plus color="#FAF9F6" size={18} />
+                </TouchableOpacity>
+              </View>
+            </View>
 
-          {/* Stepper 2 */}
-          <Text className="text-muted text-sm uppercase font-bold mb-3 tracking-widest">ILOŚĆ WODY (L)</Text>
-          <View className="flex-row items-center justify-between bg-[#0B1F17] rounded-full p-2 mb-8">
-            <TouchableOpacity onPress={handleDecreaseWater} className="w-14 h-14 bg-card rounded-full items-center justify-center">
-              <Minus color="#FAF9F6" size={24} />
-            </TouchableOpacity>
-            <Text className="text-primary text-2xl font-bold">{waterVolume} <Text className="text-muted text-lg">L</Text></Text>
-            <TouchableOpacity onPress={handleIncreaseWater} className="w-14 h-14 bg-card rounded-full items-center justify-center">
-              <Plus color="#FAF9F6" size={24} />
-            </TouchableOpacity>
+            {/* Stepper 2: Water */}
+            <View className="w-[48%] bg-[#0B1F17] rounded-3xl p-4 items-center">
+              <Text className="text-muted text-[10px] uppercase font-bold mb-3 tracking-widest text-center">WODA (L)</Text>
+              <View className="flex-row items-center justify-between w-full px-1">
+                <TouchableOpacity onPress={handleDecreaseWater} className="w-10 h-10 bg-card rounded-full items-center justify-center">
+                  <Minus color="#FAF9F6" size={18} />
+                </TouchableOpacity>
+                <Text className="text-primary text-lg font-bold">{waterVolume}</Text>
+                <TouchableOpacity onPress={handleIncreaseWater} className="w-10 h-10 bg-card rounded-full items-center justify-center">
+                  <Plus color="#FAF9F6" size={18} />
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
 
           {/* Results Badge */}
-          <View className="bg-[#2D6A4F] rounded-2xl p-4 items-center">
-            <Text className="text-primary font-bold text-[13px] tracking-widest text-center">
+          <View className="bg-[#2D6A4F] rounded-2xl p-3 items-center">
+            <Text className="text-primary font-bold text-xs tracking-widest text-center">
               OBLICZONE STĘŻENIE: {concentration.toFixed(2)}%
             </Text>
           </View>
         </View>
+      </ScrollView>
 
-        {/* Action Button */}
-        <TouchableOpacity onPress={handleSave} className="bg-[#C5A07E] rounded-full py-5 items-center justify-center mb-12">
+      {/* Sticky Action Button */}
+      <View className="absolute bottom-0 w-full px-6 pb-8 pt-4 bg-background">
+        <TouchableOpacity onPress={handleSave} className="bg-[#C5A07E] rounded-full py-5 items-center justify-center shadow-lg">
           <Text className="text-primary text-lg font-bold tracking-widest">ZAPISZ ZABIEG</Text>
         </TouchableOpacity>
-      </ScrollView>
+      </View>
+      </View>
 
       {/* Sector Modal */}
       <Modal visible={isSectorModalVisible} animationType="slide" transparent={true}>
